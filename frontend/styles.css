@@ -280,6 +280,10 @@ textarea { width: 100%; resize: vertical; border: 1px solid var(--control-line);
 .profile-block-builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto; align-items: center; gap: .4rem; }
 .profile-block-builder .check-label, .sync-connection .check-label, .profile-builder .check-label { display: flex; gap: .35rem; align-items: center; font-size: .86rem; }
 .profile-builder input[type="checkbox"], .sync-connection input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); flex: none; }
+.sync-connection { display: grid; gap: .65rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.sync-connection:first-of-type, .backup-download { margin-top: .7rem; }
+.remote-library { margin-top: 1rem; }
+.backup-download { width: fit-content; }
 
 @media (max-width: 850px) {
   .profile-builder, .profile-grid { grid-template-columns: minmax(0, 1fr); }

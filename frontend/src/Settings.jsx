@@ -59,7 +59,7 @@ export default function Settings({ user, preferences, request, onSave, notificat
   const availableZones = [["", `Match device (${deviceZone})`], ...timezoneOptions(draft.timezone).map((zone) => [zone, zone])];
   return <section className="settings" aria-labelledby="settings-heading">
     <header className="page-heading"><h1 id="settings-heading">Profile &amp; settings</h1>
-      <div className="episode-actions"><a className="secondary" href="#profile">Profile builder</a></div>
+      <div className="episode-actions"><a className="secondary" href="#profile">Profile builder</a><a className="secondary" href="#data">Data &amp; sync</a></div>
     </header>
     <form className="settings-form" onSubmit={submit}>
       <fieldset disabled={busy}>

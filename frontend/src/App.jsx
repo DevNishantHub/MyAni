@@ -7,6 +7,7 @@ import Schedule from "./Schedule.jsx";
 import Settings from "./Settings.jsx";
 import Diary from "./Diary.jsx";
 import Profile, { SharedProfile } from "./Profile.jsx";
+import DataSync from "./DataSync.jsx";
 import Reading from "./Reading.jsx";
 import useBrowserNotifications from "./useBrowserNotifications.js";
 
@@ -95,8 +96,7 @@ function OwnerWorkspace({ user, onSignOut, setTheme }) {
 function Dashboard({ user, onSignOut, request, preferences, onSavePreferences }) {
   const [hash, setHash] = useState(() => window.location.hash.slice(1));
   const route = hash.split("/")[0];
-  const pages = ["discover", "watchlist", "schedule", "settings", "diary", "reading", "profile"];
-  const view = pages.includes(route) ? route : pages.includes(preferences.startPage) ? preferences.startPage : "discover";
+  const view = ["discover", "watchlist", "schedule", "diary", "settings", "reading", "profile", "data"].includes(route) ? route : preferences.startPage;
   const [entries, setEntries] = useState(null);
   const [listError, setListError] = useState("");
   const [listAttempt, setListAttempt] = useState(0);
@@ -245,7 +245,7 @@ function Dashboard({ user, onSignOut, request, preferences, onSavePreferences })
           <a href="#reading" aria-current={view === "reading" ? "page" : undefined}>Reading</a>
           <a href="#schedule" aria-current={view === "schedule" ? "page" : undefined}>Schedule</a>
           <a href="#diary" aria-current={view === "diary" ? "page" : undefined}>Diary</a>
-          <a href="#settings" aria-current={["settings", "profile"].includes(view) ? "page" : undefined}>Settings</a>
+          <a href="#settings" aria-current={["settings", "profile", "data"].includes(view) ? "page" : undefined}>Settings</a>
         </nav>
         <div className="account">
           {preferences.displayName && <span className="account-name" title={preferences.displayName}>{preferences.displayName}</span>}
@@ -268,6 +268,7 @@ function Dashboard({ user, onSignOut, request, preferences, onSavePreferences })
       {view === "diary" && <Diary request={request} entries={entries} preferences={preferences} animeId={Number(hash.split("/")[1]) || 0} />}
       {view === "reading" && <Reading request={request} />}
       {view === "profile" && <Profile request={request} />}
+      {view === "data" && <DataSync request={request} onImport={reloadList} />}
       {view === "settings" && <Settings user={user} preferences={preferences} request={request}
         onSave={onSavePreferences} notifications={notifications} focusNotifications={hash === "settings/notifications"} />}
     </main>
