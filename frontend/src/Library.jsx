@@ -14,7 +14,7 @@ const listOrders = {
 };
 const watchlistPageSize = 24;
 
-export function Watchlist({ preferences, hidden, entries, error, busy, onRetry, onEdit, onIncrement, onEpisodes, onAddCustom, request }) {
+export function Watchlist({ preferences, hidden, entries, error, busy, onRetry, onEdit, onIncrement, onEpisodes, onDiary, onAddCustom, request }) {
   const [filter, setFilter] = useState(preferences.watchlistFilter);
   const [sort, setSort] = useState(preferences.watchlistSort);
   const [grouped, setGrouped] = useState(preferences.watchlistView === "grouped");
@@ -98,7 +98,7 @@ export function Watchlist({ preferences, hidden, entries, error, busy, onRetry, 
         <button className="secondary" type="button" onClick={onRetry}>Try again</button>
       </EmptyState> : !visible ? <p role="status">Loading your watchlist…</p> : visible.length > 0 ?
         <AnimeCollection anime={visible.map((entry) => entry.anime)} savedEntries={entries} grouped={grouped && !hidden}
-          request={request} busy={busy} onEdit={onEdit} onIncrement={onIncrement} onEpisodes={onEpisodes} /> :
+          request={request} busy={busy} onEdit={onEdit} onIncrement={onIncrement} onEpisodes={onEpisodes} onDiary={onDiary} /> :
         filter === "all" ? <EmptyState title="Your watchlist is empty" detail="Add a title from the catalog to get started." /> :
         <EmptyState title={`No ${statuses[filter].toLowerCase()} titles`} />}
     {lastPage > 1 && <div className="pagination">

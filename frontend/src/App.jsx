@@ -5,6 +5,8 @@ import { Discover, Watchlist } from "./Library.jsx";
 import Episodes from "./Episodes.jsx";
 import Schedule from "./Schedule.jsx";
 import Settings from "./Settings.jsx";
+import Diary from "./Diary.jsx";
+import Reading from "./Reading.jsx";
 import useBrowserNotifications from "./useBrowserNotifications.js";
 
 export default function App() {
@@ -81,7 +83,7 @@ function OwnerWorkspace({ user, onSignOut, setTheme }) {
 function Dashboard({ user, onSignOut, request, preferences, onSavePreferences }) {
   const [hash, setHash] = useState(() => window.location.hash.slice(1));
   const route = hash.split("/")[0];
-  const pages = ["discover", "watchlist", "schedule", "settings"];
+  const pages = ["discover", "watchlist", "schedule", "settings", "diary", "reading"];
   const view = pages.includes(route) ? route : pages.includes(preferences.startPage) ? preferences.startPage : "discover";
   const [entries, setEntries] = useState(null);
   const [listError, setListError] = useState("");
@@ -228,7 +230,9 @@ function Dashboard({ user, onSignOut, request, preferences, onSavePreferences })
         <nav className="nav" aria-label="Main navigation">
           <a href="#discover" aria-current={view === "discover" ? "page" : undefined}>Discover</a>
           <a href="#watchlist" aria-current={view === "watchlist" ? "page" : undefined}>Watchlist</a>
+          <a href="#reading" aria-current={view === "reading" ? "page" : undefined}>Reading</a>
           <a href="#schedule" aria-current={view === "schedule" ? "page" : undefined}>Schedule</a>
+          <a href="#diary" aria-current={view === "diary" ? "page" : undefined}>Diary</a>
           <a href="#settings" aria-current={["settings"].includes(view) ? "page" : undefined}>Settings</a>
         </nav>
         <div className="account">
@@ -243,11 +247,14 @@ function Dashboard({ user, onSignOut, request, preferences, onSavePreferences })
       <Watchlist key={`${preferences.watchlistView}/${preferences.watchlistSort}/${preferences.watchlistFilter}`}
         preferences={preferences} hidden={view !== "watchlist"} entries={entries} error={listError} busy={busy}
         request={request} onRetry={reloadList} onIncrement={increment} onEpisodes={setEpisodeEntry} onAddCustom={addCustom}
+        onDiary={(entry) => { window.location.hash = `#diary/${entry.anime.id}`; }}
         onEdit={(entry) => { setEditError(""); setEditing(entry); }} />
       <Discover key={`${preferences.discoverView}/${preferences.discoverSort}/${preferences.discoverFormat}/${preferences.discoverYear}`}
         preferences={preferences} hidden={view !== "discover"} request={request} entries={entries} listError={listError}
         busy={busy} onAdd={add} onListRetry={reloadList} />
       {view === "schedule" && <Schedule request={request} entries={entries} preferences={preferences} device={notifications.device} />}
+      {view === "diary" && <Diary request={request} entries={entries} preferences={preferences} animeId={Number(hash.split("/")[1]) || 0} />}
+      {view === "reading" && <Reading request={request} />}
       {view === "settings" && <Settings user={user} preferences={preferences} request={request}
         onSave={onSavePreferences} notifications={notifications} focusNotifications={hash === "settings/notifications"} />}
     </main>

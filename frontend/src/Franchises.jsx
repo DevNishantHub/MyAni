@@ -48,7 +48,7 @@ export function FranchiseToggle({ grouped, onChange }) {
   </div>;
 }
 
-export function AnimeCollection({ anime, grouped, request, savedEntries, busy, onAdd, onEdit, onIncrement, onEpisodes }) {
+export function AnimeCollection({ anime, grouped, request, savedEntries, busy, onAdd, onEdit, onIncrement, onEpisodes, onDiary }) {
   const watchlist = Boolean(onEdit);
   const className = watchlist ? "watchlist-rows" : "grid";
   const ids = anime.filter((item) => !item.custom).map((item) => item.id).join(",");
@@ -78,7 +78,7 @@ export function AnimeCollection({ anime, grouped, request, savedEntries, busy, o
     const entry = saved.get(item.id);
     return <AnimeCard key={item.id} anime={entry?.anime || item} entry={watchlist ? entry : undefined} saved={Boolean(entry)}
       organizer={entry?.organizer} busy={busy.has(item.id)} addDisabled={!savedEntries}
-      onAdd={onAdd} onEdit={onEdit} onIncrement={onIncrement} onEpisodes={onEpisodes} />;
+      onAdd={onAdd} onEdit={onEdit} onIncrement={onIncrement} onEpisodes={onEpisodes} onDiary={onDiary} />;
   }
   const canGroup = grouped && Boolean(ids);
   const ready = canGroup && result?.ids === ids;

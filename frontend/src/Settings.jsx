@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { audioOptions, deviceZone, discoverOrders, formats, timezoneOptions, watchlistOrders, years } from "./preferences.js";
 import { statuses } from "./Views.jsx";
+import { categories, equalRubric, media, mediaScale, scales } from "./ratings.js";
 
 const themes = { light: "Light", dark: "Dark", system: "Match device" };
-const pages = { discover: "Discover", watchlist: "Watchlist", schedule: "Schedule" };
+const pages = { discover: "Discover", watchlist: "Watchlist", schedule: "Schedule", diary: "Diary", reading: "Reading" };
 const views = { split: "Split", grouped: "Grouped" };
 const yearOptions = [["", "All years"], ...years.map((year) => [String(year), year])];
 
@@ -103,6 +104,33 @@ export default function Settings({ user, preferences, request, onSave, notificat
           {field("scheduleTrack", "Schedule audio", audioOptions)}
           {field("timezone", "Default timezone", availableZones)}
         </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Rating defaults</legend>
+        <div className="settings-fields">
+          {["anime", "manga", "novel"].map((type) => <Select key={type} label={`${media[type]} rating scale`}
+            value={draft[mediaScale[type]]} options={scales} onChange={(value) => change(mediaScale[type], value)} />)}
+        </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Weighted anime rubrics</legend>
+        <p className="collection-status">Equal weights is built in. Add a named preset for a genre or review style.</p>
+        {(draft.rubrics || []).map((rubric, index) => <div className="rubric-settings" key={index}>
+          <label className="setting-field">Preset name<input required maxLength={40} value={rubric.name}
+            onChange={(event) => change("rubrics", draft.rubrics.map((item, i) => i === index ? { ...item, name: event.target.value } : item))} /></label>
+          <div className="rubric-fields">
+            {categories.map((category, column) => <label className="setting-field" key={category}>{category} weight
+              <input required type="number" min="0" max="100" value={rubric.weights[column]} onChange={(event) => {
+                const weight = event.target.value === "" ? "" : Number(event.target.value);
+                change("rubrics", draft.rubrics.map((item, i) => i === index ? { ...item,
+                  weights: item.weights.map((value, j) => j === column ? weight : value) } : item));
+              }} />
+            </label>)}
+          </div>
+          <button className="secondary" type="button" onClick={() => change("rubrics", draft.rubrics.filter((_, i) => i !== index))}>Remove preset</button>
+        </div>)}
+        <button className="secondary" type="button" disabled={(draft.rubrics?.length || 0) >= 8}
+          onClick={() => change("rubrics", [...(draft.rubrics || []), { name: "", weights: [...equalRubric.weights] }])}>Add rubric preset</button>
       </fieldset>
       {error && <p className="error" role="alert">{error}</p>}
       {saved && <p className="notice" role="status">Settings saved.</p>}

@@ -63,7 +63,7 @@ function Poster({ anime }) {
   </div>;
 }
 
-export function AnimeCard({ anime, entry, saved, organizer, busy, addDisabled, onAdd, onEdit, onIncrement, onEpisodes }) {
+export function AnimeCard({ anime, entry, saved, organizer, busy, addDisabled, onAdd, onEdit, onIncrement, onEpisodes, onDiary }) {
   const { id, title, score, type, year, episodes } = anime;
   const titleLink = anime.source || (!anime.custom ? `https://myanimelist.net/anime/${id}` : "");
   const format = { TV: "TV series", Movie: "Film", OVA: "OVA", ONA: "Web series" }[type] || type;
@@ -94,6 +94,7 @@ export function AnimeCard({ anime, entry, saved, organizer, busy, addDisabled, o
         {entry ? <>
           <button className="secondary" disabled={busy} aria-label={`Edit ${title}`} onClick={() => onEdit(entry)}>Edit</button>
           <button className="secondary" disabled={busy} aria-label={`Episodes for ${title}`} onClick={() => onEpisodes(entry)}>Episodes</button>
+          <button className="secondary" disabled={busy} aria-label={`Log diary entry for ${title}`} onClick={() => onDiary(entry)}>Log watch</button>
           <button className="secondary" aria-label={`Log one episode of ${title}`}
             disabled={busy || entry.status === "completed" || (episodes > 0 && entry.progress >= episodes)}
             onClick={() => onIncrement(entry)}>+1 episode</button>

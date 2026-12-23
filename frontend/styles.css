@@ -240,8 +240,29 @@ textarea { width: 100%; resize: vertical; border: 1px solid var(--control-line);
 .field-hint { font-size: .77rem; font-weight: 500; color: var(--muted); }
 .source-links { margin-block: 0; padding-left: 1.2rem; }
 .source-links a { text-decoration: underline; }
+.rubric-settings { display: grid; gap: .55rem; padding-block: .55rem .8rem; border-top: 1px solid var(--line); }
+.rubric-settings > .secondary { justify-self: start; }
+.rubric-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); gap: .45rem; }
+.rubric-fields input { width: 100%; }
+.diary-list { list-style: none; padding: 0; margin: 0; }
+.diary-list li { display: grid; grid-template-columns: 105px minmax(0, 1fr) auto; gap: 1rem; border-bottom: 1px solid var(--line); padding-block: 1rem; }
+.diary-list time { color: var(--muted); font-size: .85rem; padding-top: .2rem; }
+.diary-entry { display: grid; gap: .35rem; min-width: 0; }
+.diary-entry h2 { font-size: 1.35rem; overflow-wrap: anywhere; }
+.diary-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .7rem; font-size: .86rem; }
+.score-change { color: var(--muted); }
+.diary-categories { display: flex; gap: .65rem; flex-wrap: wrap; font-size: .84rem; color: var(--muted); margin-block: .35rem; }
+.diary-categories dd { margin: 0; }
+.diary-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.diary-editor .dialog-actions { justify-content: flex-end; }
+.reading-bookmarks { margin-top: 1.5rem; border-block: 1px solid var(--line); padding: .65rem 0; }
+.reading-bookmarks summary { cursor: pointer; font-weight: 700; }
 .custom-animation { margin-bottom: .8rem; }
 .custom-animation > summary { cursor: pointer; font-weight: 700; padding-block: .45rem; }
+.reading-entry { display: flex; gap: 1rem; align-items: start; padding-block: .9rem; border-bottom: 1px solid var(--line); }
+.reading-entry > img { width: 52px; max-height: 80px; object-fit: cover; border-radius: 4px; flex: none; }
+.reading-entry > div { min-width: 0; flex: 1; }
+.reading-entry h3 { overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
   .site-header-inner { display: grid; grid-template-columns: 1fr auto; gap: 0 .5rem; padding-top: .25rem; }
