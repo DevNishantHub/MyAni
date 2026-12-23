@@ -85,6 +85,22 @@ func (a *App) setupFeatures(ctx context.Context, tx *sql.Tx) error {
 			score NUMERIC(4,2) CHECK (score BETWEEN 0 AND 10)
 		);
 		CREATE INDEX IF NOT EXISTS diary_title_date ON diary_entries(title_id, watched_on, id);
+		CREATE TABLE IF NOT EXISTS sync_accounts (
+			provider TEXT PRIMARY KEY CHECK (provider IN ('kitsu','bangumi','mal')),
+			account TEXT NOT NULL,
+			enabled BOOLEAN NOT NULL DEFAULT false,
+			last_sync TIMESTAMPTZ,
+			last_attempt TIMESTAMPTZ,
+			last_error TEXT NOT NULL DEFAULT ''
+		);
+		CREATE TABLE IF NOT EXISTS sync_items (
+			provider TEXT NOT NULL,
+			account TEXT NOT NULL,
+			external_id TEXT NOT NULL,
+			item JSONB NOT NULL,
+			updated_at TIMESTAMPTZ NOT NULL,
+			PRIMARY KEY (provider, account, external_id)
+		);
 	`); err != nil {
 		return err
 	}

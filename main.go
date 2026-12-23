@@ -10,12 +10,20 @@ import (
 )
 
 func main() {
+	backupDir := env("MYANI_BACKUP_DIR", "data/backups")
+	if backupDir == "off" {
+		backupDir = ""
+	}
 	app, err := backend.New(backend.Config{
 		DatabaseURL:   os.Getenv("DATABASE_URL"),
 		Email:         os.Getenv("MYANI_EMAIL"),
 		Password:      os.Getenv("MYANI_PASSWORD"),
 		SecureCookie:  os.Getenv("MYANI_SECURE_COOKIE") == "true",
 		ScheduleToken: os.Getenv("ANIMESCHEDULE_TOKEN"),
+		MALToken:      os.Getenv("MYANI_MAL_TOKEN"),
+		KitsuToken:    os.Getenv("MYANI_KITSU_TOKEN"),
+		BangumiToken:  os.Getenv("MYANI_BANGUMI_TOKEN"),
+		BackupDir:     backupDir,
 	})
 	if err != nil {
 		log.Fatal(err)

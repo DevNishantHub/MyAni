@@ -24,6 +24,10 @@ type Config struct {
 	Password      string
 	SecureCookie  bool
 	ScheduleToken string
+	MALToken      string
+	KitsuToken    string
+	BangumiToken  string
+	BackupDir     string
 }
 
 type App struct {
@@ -37,6 +41,12 @@ type App struct {
 	loginMu      sync.Mutex
 	loginWindow  time.Time
 	loginCount   int
+	malToken     string
+	kitsuToken   string
+	bangumiToken string
+	backupDir    string
+	syncMu       sync.Mutex
+	backupMu     sync.Mutex
 }
 
 func New(cfg Config) (*App, error) {
@@ -52,6 +62,8 @@ func New(cfg Config) (*App, error) {
 		base: "https://api.tenrai.org/v1", client: &http.Client{Timeout: 8 * time.Second},
 	}}
 	app.schedules.token = cfg.ScheduleToken
+	app.malToken, app.backupDir = cfg.MALToken, cfg.BackupDir
+	app.kitsuToken, app.bangumiToken = cfg.KitsuToken, cfg.BangumiToken
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := app.initialize(ctx, cfg); err != nil {
@@ -61,6 +73,10 @@ func New(cfg Config) (*App, error) {
 	worker, stop := context.WithCancel(context.Background())
 	app.stop = stop
 	go app.runNotifications(worker)
+	go app.runSync(worker)
+	if app.backupDir != "" {
+		go app.runBackups(worker)
+	}
 	return app, nil
 }
 
@@ -135,6 +151,13 @@ func (a *App) Handler(frontend fs.FS) http.Handler {
 	mux.HandleFunc("GET /api/profile/preview", a.auth(a.previewProfile))
 	mux.HandleFunc("POST /api/profile/preview", a.auth(a.previewProfile))
 	mux.HandleFunc("GET /api/shared/{key}", a.sharedProfile)
+	mux.HandleFunc("GET /api/backup", a.auth(a.downloadBackup))
+	mux.HandleFunc("POST /api/backup/restore", a.auth(a.restoreBackup))
+	mux.HandleFunc("GET /api/sync", a.auth(a.syncStatus))
+	mux.HandleFunc("PUT /api/sync/{provider}", a.auth(a.configureSync))
+	mux.HandleFunc("POST /api/sync/{provider}/refresh", a.auth(a.refreshSync))
+	mux.HandleFunc("GET /api/sync/{provider}/items", a.auth(a.syncedItems))
+	mux.HandleFunc("POST /api/sync/{provider}/copy", a.auth(a.copySyncedItem))
 	mux.HandleFunc("GET /api/anime", a.auth(a.search))
 	mux.HandleFunc("GET /api/anime/{id}/sources", a.auth(a.animeSources))
 	mux.HandleFunc("GET /api/reading/catalog", a.auth(a.searchReading))
