@@ -3,6 +3,9 @@ import { api } from "./api.js";
 import { Brand, EditDialog, SignIn } from "./Views.jsx";
 import { Discover, Watchlist } from "./Library.jsx";
 import Episodes from "./Episodes.jsx";
+import Schedule from "./Schedule.jsx";
+import Settings from "./Settings.jsx";
+import useBrowserNotifications from "./useBrowserNotifications.js";
 
 export default function App() {
   const [session, setSession] = useState({ loading: true });
@@ -72,13 +75,13 @@ function OwnerWorkspace({ user, onSignOut, setTheme }) {
     <button className="secondary" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Retry loading settings</button>
   </div>;
   if (!preferences) return <p className="boot" role="status">Loading settings…</p>;
-  return <Dashboard user={user} onSignOut={onSignOut} request={request} preferences={preferences} />;
+  return <Dashboard user={user} onSignOut={onSignOut} request={request} preferences={preferences} onSavePreferences={applyPreferences} />;
 }
 
-function Dashboard({ user, onSignOut, request, preferences }) {
+function Dashboard({ user, onSignOut, request, preferences, onSavePreferences }) {
   const [hash, setHash] = useState(() => window.location.hash.slice(1));
   const route = hash.split("/")[0];
-  const pages = ["discover", "watchlist"];
+  const pages = ["discover", "watchlist", "schedule", "settings"];
   const view = pages.includes(route) ? route : pages.includes(preferences.startPage) ? preferences.startPage : "discover";
   const [entries, setEntries] = useState(null);
   const [listError, setListError] = useState("");
@@ -91,6 +94,7 @@ function Dashboard({ user, onSignOut, request, preferences }) {
   const [episodeEntry, setEpisodeEntry] = useState(null);
   const [leaving, setLeaving] = useState(false);
   const pending = useRef(new Map());
+  const notifications = useBrowserNotifications(request);
 
   useEffect(() => {
     const update = () => setHash(window.location.hash.slice(1));
@@ -224,6 +228,8 @@ function Dashboard({ user, onSignOut, request, preferences }) {
         <nav className="nav" aria-label="Main navigation">
           <a href="#discover" aria-current={view === "discover" ? "page" : undefined}>Discover</a>
           <a href="#watchlist" aria-current={view === "watchlist" ? "page" : undefined}>Watchlist</a>
+          <a href="#schedule" aria-current={view === "schedule" ? "page" : undefined}>Schedule</a>
+          <a href="#settings" aria-current={["settings"].includes(view) ? "page" : undefined}>Settings</a>
         </nav>
         <div className="account">
           {preferences.displayName && <span className="account-name" title={preferences.displayName}>{preferences.displayName}</span>}
@@ -241,6 +247,9 @@ function Dashboard({ user, onSignOut, request, preferences }) {
       <Discover key={`${preferences.discoverView}/${preferences.discoverSort}/${preferences.discoverFormat}/${preferences.discoverYear}`}
         preferences={preferences} hidden={view !== "discover"} request={request} entries={entries} listError={listError}
         busy={busy} onAdd={add} onListRetry={reloadList} />
+      {view === "schedule" && <Schedule request={request} entries={entries} preferences={preferences} device={notifications.device} />}
+      {view === "settings" && <Settings user={user} preferences={preferences} request={request}
+        onSave={onSavePreferences} notifications={notifications} focusNotifications={hash === "settings/notifications"} />}
     </main>
     <footer className="site-footer"><span>MyAni</span><a href="https://api.tenrai.org/documentation" target="_blank" rel="noreferrer">Anime data from Tenrai ↗</a></footer>
     {editing && <EditDialog key={editing.anime.id} entry={editing} busy={busy.has(editing.anime.id)} error={editError} request={request}

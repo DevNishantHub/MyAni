@@ -199,6 +199,25 @@ dialog::backdrop { background: #201d18a0; }
 .episode-list p, .release-list p, .schedule-credit { color: var(--muted); font-size: .84rem; }
 .episode-actions { display: flex; gap: .28rem; }
 .episode-actions .secondary { padding-inline: .45rem; }
+.schedule-credit { margin-block: .65rem 1.5rem; }
+.schedule-credit a { text-decoration: underline; }
+.reminder-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1rem; }
+.reminder-form label { display: grid; flex: 0 1 auto; min-width: 0; gap: .25rem; font-size: .85rem; }
+.reminder-form input[type="number"] { width: 6.2rem; }
+
+.settings { max-width: 850px; }
+.settings-form { display: grid; gap: 1rem; }
+.settings-form fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 4px; padding: .75rem 1rem 1rem; background: var(--white); }
+.settings-form legend { padding-inline: .35rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; font-weight: bold; }
+.settings-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .7rem 1rem; }
+.setting-field { display: grid; gap: .3rem; min-width: 0; font-size: .86rem; font-weight: 650; }
+.setting-field input[readonly] { background: var(--chip); }
+.settings-fields .check-label { display: flex; align-items: center; gap: .45rem; min-height: 44px; font-size: .86rem; }
+.settings-fields .check-label input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+.settings-actions { display: flex; }
+.notification-settings { margin-top: 2rem; padding-block: 1rem; border-block: 1px solid var(--line); scroll-margin-top: 1rem; }
+.notification-settings > p { margin-top: .6rem; }
+.notification-settings > .secondary { margin-top: .7rem; }
 
 .triage-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; padding-block: .85rem; }
 .triage-toolbar label { display: grid; min-width: 0; gap: .25rem; font-size: .85rem; font-weight: 675; }
