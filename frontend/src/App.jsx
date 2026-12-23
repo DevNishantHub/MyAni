@@ -6,10 +6,22 @@ import Episodes from "./Episodes.jsx";
 import Schedule from "./Schedule.jsx";
 import Settings from "./Settings.jsx";
 import Diary from "./Diary.jsx";
+import Profile, { SharedProfile } from "./Profile.jsx";
 import Reading from "./Reading.jsx";
 import useBrowserNotifications from "./useBrowserNotifications.js";
 
 export default function App() {
+  const [hash, setHash] = useState(() => window.location.hash.slice(1));
+  useEffect(() => {
+    const update = () => setHash(window.location.hash.slice(1));
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  if (hash.startsWith("share/")) return <SharedProfile key={hash} shareKey={hash.slice(6)} />;
+  return <MyAni />;
+}
+
+function MyAni() {
   const [session, setSession] = useState({ loading: true });
   const [theme, setTheme] = useState(() => localStorage.getItem("myani.theme") || "light");
 
@@ -83,7 +95,7 @@ function OwnerWorkspace({ user, onSignOut, setTheme }) {
 function Dashboard({ user, onSignOut, request, preferences, onSavePreferences }) {
   const [hash, setHash] = useState(() => window.location.hash.slice(1));
   const route = hash.split("/")[0];
-  const pages = ["discover", "watchlist", "schedule", "settings", "diary", "reading"];
+  const pages = ["discover", "watchlist", "schedule", "settings", "diary", "reading", "profile"];
   const view = pages.includes(route) ? route : pages.includes(preferences.startPage) ? preferences.startPage : "discover";
   const [entries, setEntries] = useState(null);
   const [listError, setListError] = useState("");
@@ -233,7 +245,7 @@ function Dashboard({ user, onSignOut, request, preferences, onSavePreferences })
           <a href="#reading" aria-current={view === "reading" ? "page" : undefined}>Reading</a>
           <a href="#schedule" aria-current={view === "schedule" ? "page" : undefined}>Schedule</a>
           <a href="#diary" aria-current={view === "diary" ? "page" : undefined}>Diary</a>
-          <a href="#settings" aria-current={["settings"].includes(view) ? "page" : undefined}>Settings</a>
+          <a href="#settings" aria-current={["settings", "profile"].includes(view) ? "page" : undefined}>Settings</a>
         </nav>
         <div className="account">
           {preferences.displayName && <span className="account-name" title={preferences.displayName}>{preferences.displayName}</span>}
@@ -255,6 +267,7 @@ function Dashboard({ user, onSignOut, request, preferences, onSavePreferences })
       {view === "schedule" && <Schedule request={request} entries={entries} preferences={preferences} device={notifications.device} />}
       {view === "diary" && <Diary request={request} entries={entries} preferences={preferences} animeId={Number(hash.split("/")[1]) || 0} />}
       {view === "reading" && <Reading request={request} />}
+      {view === "profile" && <Profile request={request} />}
       {view === "settings" && <Settings user={user} preferences={preferences} request={request}
         onSave={onSavePreferences} notifications={notifications} focusNotifications={hash === "settings/notifications"} />}
     </main>
