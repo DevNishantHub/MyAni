@@ -18,6 +18,11 @@ func (a *App) setupFeatures(ctx context.Context, tx *sql.Tx) error {
 			owner_id INTEGER PRIMARY KEY REFERENCES owner(id) ON DELETE CASCADE,
 			preferences JSONB NOT NULL
 		);
+		CREATE TABLE IF NOT EXISTS profile_sharing (
+			owner_id INTEGER PRIMARY KEY REFERENCES owner(id) ON DELETE CASCADE,
+			settings JSONB NOT NULL,
+			share_key TEXT UNIQUE
+		);
 		CREATE TABLE IF NOT EXISTS episode_progress (
 			anime_id BIGINT NOT NULL REFERENCES watchlist(id) ON DELETE CASCADE,
 			episode INTEGER NOT NULL CHECK (episode BETWEEN 1 AND 1000000),
