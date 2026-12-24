@@ -1,9 +1,13 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"myani/backend"
@@ -24,6 +28,8 @@ func main() {
 		KitsuToken:    os.Getenv("MYANI_KITSU_TOKEN"),
 		BangumiToken:  os.Getenv("MYANI_BANGUMI_TOKEN"),
 		BackupDir:     backupDir,
+		TrustProxy:    os.Getenv("MYANI_TRUST_PROXY") == "true",
+		ResetPassword: os.Getenv("MYANI_RESET_PASSWORD") == "true",
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -38,7 +44,24 @@ func main() {
 		WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second,
 	}
 	log.Printf("MyAni listening on %s", addr)
-	log.Fatal(server.ListenAndServe())
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	shutdown := make(chan struct{})
+	go func() {
+		defer close(shutdown)
+		<-ctx.Done()
+		limit, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		if err := server.Shutdown(limit); err != nil {
+			log.Printf("shutdown: %v", err)
+		}
+	}()
+	// Returning, rather than log.Fatal, lets the deferred Close run.
+	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Print(err)
+		return
+	}
+	<-shutdown
 }
 
 func env(name, fallback string) string {

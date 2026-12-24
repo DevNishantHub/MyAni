@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -28,6 +29,8 @@ type Config struct {
 	KitsuToken    string
 	BangumiToken  string
 	BackupDir     string
+	TrustProxy    bool
+	ResetPassword bool
 }
 
 type App struct {
@@ -38,9 +41,11 @@ type App struct {
 	schedules    schedules
 	push         pushConfig
 	stop         context.CancelFunc
-	loginMu      sync.Mutex
-	loginWindow  time.Time
-	loginCount   int
+	logins       loginLimiter
+	session      atomic.Int64
+	trustProxy   bool
+	worker       context.Context
+	jobs         sync.WaitGroup
 	malToken     string
 	kitsuToken   string
 	bangumiToken string
@@ -58,7 +63,7 @@ func New(cfg Config) (*App, error) {
 		return nil, errors.New("invalid PostgreSQL connection string in DATABASE_URL")
 	}
 	db.SetMaxOpenConns(8)
-	app := &App{db: db, secureCookie: cfg.SecureCookie, catalog: catalog{
+	app := &App{db: db, secureCookie: cfg.SecureCookie, trustProxy: cfg.TrustProxy, catalog: catalog{
 		base: "https://api.tenrai.org/v1", client: &http.Client{Timeout: 8 * time.Second},
 	}}
 	app.schedules.token = cfg.ScheduleToken
@@ -71,11 +76,11 @@ func New(cfg Config) (*App, error) {
 		return nil, fmt.Errorf("initialize MyAni: %w", err)
 	}
 	worker, stop := context.WithCancel(context.Background())
-	app.stop = stop
-	go app.runNotifications(worker)
-	go app.runSync(worker)
+	app.stop, app.worker = stop, worker
+	app.start(app.runNotifications)
+	app.start(app.runSync)
 	if app.backupDir != "" {
-		go app.runBackups(worker)
+		app.start(app.runBackups)
 	}
 	return app, nil
 }
@@ -108,9 +113,25 @@ func (a *App) initialize(ctx context.Context, cfg Config) error {
 	if err := a.setupFeatures(ctx, tx); err != nil {
 		return err
 	}
-	err = tx.QueryRowContext(ctx, `SELECT email, password_hash, jwt_key FROM owner WHERE id = 1`).
-		Scan(&a.owner.email, &a.owner.passwordHash, &a.owner.jwtKey)
+	if err := migrate(ctx, tx); err != nil {
+		return err
+	}
+	var session int64
+	err = tx.QueryRowContext(ctx, `SELECT email, password_hash, jwt_key, session_version FROM owner WHERE id = 1`).
+		Scan(&a.owner.email, &a.owner.passwordHash, &a.owner.jwtKey, &session)
 	if err == nil {
+		if cfg.ResetPassword {
+			reset, err := createOwner(a.owner.email, cfg.Password)
+			if err != nil {
+				return err
+			}
+			if err := tx.QueryRowContext(ctx, `UPDATE owner SET password_hash = $1, session_version = session_version + 1
+				WHERE id = 1 RETURNING session_version`, reset.passwordHash).Scan(&session); err != nil {
+				return err
+			}
+			a.owner.passwordHash = reset.passwordHash
+		}
+		a.session.Store(session)
 		return tx.Commit()
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
@@ -130,8 +151,17 @@ func (a *App) initialize(ctx context.Context, cfg Config) error {
 	return tx.Commit()
 }
 
+func (a *App) start(job func(context.Context)) {
+	a.jobs.Add(1)
+	go func() {
+		defer a.jobs.Done()
+		job(a.worker)
+	}()
+}
+
 func (a *App) Close() error {
 	a.stop()
+	a.jobs.Wait()
 	return a.db.Close()
 }
 
