@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -92,13 +93,45 @@ func (a *App) writeBackup(ctx context.Context) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	return os.Rename(file.Name(), filepath.Join(a.backupDir, "myani-backup-"+data.CreatedAt.Format(time.DateOnly)+".json"))
+	name := filepath.Join(a.backupDir, "myani-backup-"+data.CreatedAt.Format(time.DateOnly))
+	// The first copy of each day is never overwritten, so a later mistake cannot replace it.
+	if err := os.Link(file.Name(), name+"-first.json"); err != nil && !errors.Is(err, os.ErrExist) {
+		log.Printf("keep first daily backup: %v", err)
+	}
+	if err := os.Rename(file.Name(), name+".json"); err != nil {
+		return err
+	}
+	return pruneBackups(a.backupDir, data.CreatedAt.AddDate(0, 0, -30))
+}
+
+func pruneBackups(dir string, cutoff time.Time) error {
+	files, err := filepath.Glob(filepath.Join(dir, "myani-backup-*.json"))
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		date := strings.TrimPrefix(filepath.Base(file), "myani-backup-")
+		if len(date) < len(time.DateOnly) {
+			continue
+		}
+		day, err := time.Parse(time.DateOnly, date[:len(time.DateOnly)])
+		if err == nil && day.Before(cutoff) {
+			if err := os.Remove(file); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 var errLibraryNotEmpty = errors.New("restore requires an empty library")
 
 func (a *App) restoreBackup(w http.ResponseWriter, r *http.Request) {
 	var data backup
+	// Large files on slow links need more time than the server-wide limits.
+	controller := http.NewResponseController(w)
+	_ = controller.SetReadDeadline(time.Now().Add(5 * time.Minute))
+	_ = controller.SetWriteDeadline(time.Now().Add(6 * time.Minute))
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, backupLimit))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&data) != nil || decoder.Decode(new(any)) != io.EOF || data.Version != 1 {
@@ -122,6 +155,9 @@ func (a *App) importBackup(ctx context.Context, data backup) error {
 		if len(raw) == 0 || raw[0] != '[' {
 			return errors.New("missing backup records")
 		}
+	}
+	if err := validateRecords(data); err != nil {
+		return err
 	}
 	prefs := defaultPreferences()
 	if err := json.Unmarshal(data.Preferences, &prefs); err != nil {
