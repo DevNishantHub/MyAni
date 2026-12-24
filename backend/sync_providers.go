@@ -15,7 +15,7 @@ import (
 
 const maxSyncedItems = 20000
 
-var syncClient = &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
+var syncClient = &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 	return http.ErrUseLastResponse
 }}
 
@@ -37,7 +37,7 @@ func remoteJSON(ctx context.Context, origin, path, token, accept string, result 
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("Provider returned HTTP %d. Check the account and its visibility or token.", response.StatusCode)
 	}
-	if err := json.NewDecoder(io.LimitReader(response.Body, 5<<20)).Decode(result); err != nil {
+	if err := json.NewDecoder(io.LimitReader(response.Body, 32<<20)).Decode(result); err != nil {
 		return errors.New("The provider returned an unreadable collection.")
 	}
 	return nil
@@ -153,9 +153,9 @@ type kitsuResource struct {
 }
 
 func fetchKitsu(ctx context.Context, account, token string) ([]externalItem, error) {
-	const size = 20
+	const size = 500
 	items := []externalItem{}
-	for offset := 0; offset < maxSyncedItems; offset += size {
+	for offset := 0; offset < maxSyncedItems; {
 		var result struct {
 			Data []struct {
 				Attributes struct {
@@ -217,6 +217,16 @@ func fetchKitsu(ctx context.Context, account, token string) ([]externalItem, err
 		if result.Links.Next == "" {
 			return items, nil
 		}
+		// Follow the server's offset because it may return smaller pages than requested.
+		next, err := url.Parse(result.Links.Next)
+		if err != nil {
+			return nil, err
+		}
+		following, err := strconv.Atoi(next.Query().Get("page[offset]"))
+		if err != nil || following <= offset {
+			return nil, errors.New("Kitsu sent an invalid next page.")
+		}
+		offset = following
 	}
 	return nil, errors.New("The provider collection exceeds the supported snapshot size.")
 }

@@ -97,23 +97,44 @@ func (a *App) configureSync(w http.ResponseWriter, r *http.Request) {
 
 var errSyncBusy = errors.New("a sync is already running")
 
+// refreshSync answers quickly and lets large libraries finish in the background.
 func (a *App) refreshSync(w http.ResponseWriter, r *http.Request) {
-	ctx, stop := context.WithTimeout(r.Context(), 17*time.Second)
-	defer stop()
 	provider := r.PathValue("provider")
-	count, err := a.pullSync(ctx, provider)
-	if err != nil {
-		if errors.Is(err, errSyncBusy) {
-			problem(w, http.StatusConflict, "A library refresh is already running.")
-		} else if errors.Is(err, sql.ErrNoRows) {
-			problem(w, http.StatusNotFound, "Enable this connection first.")
-		} else {
-			problem(w, http.StatusBadGateway, "Could not refresh this library. Its last saved copy is still available.")
-		}
-		return
+	parent := a.worker
+	if parent == nil {
+		parent = context.Background()
 	}
-	respond(w, http.StatusOK, map[string]int{"received": count})
+	type outcome struct {
+		count int
+		err   error
+	}
+	done := make(chan outcome, 1)
+	a.jobs.Add(1)
+	go func() {
+		defer a.jobs.Done()
+		ctx, stop := context.WithTimeout(parent, syncTimeout)
+		defer stop()
+		count, err := a.pullSync(ctx, provider)
+		done <- outcome{count, err}
+	}()
+	select {
+	case result := <-done:
+		switch {
+		case errors.Is(result.err, errSyncBusy):
+			problem(w, http.StatusConflict, "A library refresh is already running.")
+		case errors.Is(result.err, sql.ErrNoRows):
+			problem(w, http.StatusNotFound, "Enable this connection first.")
+		case result.err != nil:
+			problem(w, http.StatusBadGateway, "Could not refresh this library. Its last saved copy is still available.")
+		default:
+			respond(w, http.StatusOK, map[string]int{"received": result.count})
+		}
+	case <-time.After(12 * time.Second):
+		respond(w, http.StatusAccepted, map[string]bool{"running": true})
+	}
 }
+
+const syncTimeout = 10 * time.Minute
 
 func (a *App) runSync(ctx context.Context) {
 	ticker := time.NewTicker(time.Minute)
@@ -127,7 +148,7 @@ func (a *App) runSync(ctx context.Context) {
 			err := a.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM sync_accounts
 				WHERE provider=$1 AND enabled AND (last_attempt IS NULL OR last_attempt < now()-interval '15 minutes'))`, provider).Scan(&due)
 			if err == nil && due {
-				run, stop := context.WithTimeout(ctx, time.Minute)
+				run, stop := context.WithTimeout(ctx, syncTimeout)
 				a.pullSync(run, provider)
 				stop()
 			}

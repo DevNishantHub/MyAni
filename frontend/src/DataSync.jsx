@@ -46,8 +46,8 @@ function Connection({ config, request, onChange, onView }) {
       <button className="secondary" type="submit" disabled={busy || !dirty || !account.trim()}>Save connection</button>
       <button className="secondary" type="button" disabled={busy || dirty || !config.enabled} onClick={() => run(async () => {
         try {
-          const { received } = await request(`${path}/refresh`, { method: "POST" });
-          setNotice(`Refreshed ${received} titles.`);
+          const { received, running } = await request(`${path}/refresh`, { method: "POST" });
+          setNotice(running ? "Still refreshing in the background. Reload this page later." : `Refreshed ${received} titles.`);
         } finally { await onChange(); }
       })}>Refresh now</button>
       <button className="secondary" type="button" disabled={!config.saved} onClick={onView}>View saved copy</button>
@@ -139,7 +139,7 @@ export default function DataSync({ request, onImport }) {
       <h2 id="sync-heading">Connected libraries</h2>
       <p>MyAni pulls copies of your remote collections. Each provider stays in control of its own list.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      {connections?.map((config) => <Connection key={`${config.provider}:${config.account}:${config.enabled}`} config={config}
+      {connections?.map((config) => <Connection key={config.provider} config={config}
         request={request} onChange={refreshStatus} onView={() => setProvider(config.provider)} />)}
     </section>
     {provider && <RemoteLibrary key={provider} provider={provider} request={request} onImport={onImport} />}
