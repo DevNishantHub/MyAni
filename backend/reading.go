@@ -53,7 +53,12 @@ func (item catalogAnime) reading() readingResult {
 func (a *App) searchReading(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	title := strings.TrimSpace(query.Get("q"))
-	if utf8.RuneCountInString(title) > 300 {
+	length := utf8.RuneCountInString(title)
+	if length > 0 && length < 3 {
+		problem(w, http.StatusBadRequest, "Enter at least 3 characters to search.")
+		return
+	}
+	if length > 300 {
 		problem(w, http.StatusBadRequest, "Search must be 300 characters or fewer.")
 		return
 	}

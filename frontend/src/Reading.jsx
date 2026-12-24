@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { readingMedia } from "./ratings.js";
 import { EmptyState } from "./Views.jsx";
+import { searchMinimumMessage, useSearchInput } from "./useSearchInput.js";
 
 const formats = { "": "All catalog formats", manga: "Manga", manhwa: "Manhwa", manhua: "Manhua", lightnovel: "Light novel", novel: "Novel" };
 const states = { planned: "Planned", reading: "Reading", completed: "Completed", on_hold: "On hold", dropped: "Dropped" };
@@ -55,13 +56,14 @@ function ShelfEntry({ item, request, onChange }) {
 }
 
 export default function Reading({ request }) {
-  const [tab, setTab] = useState("shelf");
+  const [tab, setTab] = useState("catalog");
   const [shelf, setShelf] = useState(null);
   const [catalog, setCatalog] = useState(null);
-  const [input, setInput] = useState("");
-  const [query, setQuery] = useState({ q: "", type: "", page: 1 });
+  const { input, updateInput, q, tooShort, pending, submit } = useSearchInput();
+  const [query, setQuery] = useState({ type: "", page: 1 });
   const [shelfFilter, setShelfFilter] = useState("");
   const [error, setError] = useState("");
+  const [catalogError, setCatalogError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -74,13 +76,16 @@ export default function Reading({ request }) {
   }, [request]);
 
   useEffect(() => {
-    if (tab !== "catalog") return;
+    if (tab !== "catalog" || tooShort || pending) return;
     const controller = new AbortController();
-    request(`/reading/catalog?${new URLSearchParams(query)}`, { signal: controller.signal }).then((data) => {
-      if (!controller.signal.aborted) setCatalog(data);
-    }).catch((error) => { if (!controller.signal.aborted) setError(error.message); });
+    request(`/reading/catalog?${new URLSearchParams({ ...query, q })}`, { signal: controller.signal }).then((data) => {
+      if (!controller.signal.aborted) {
+        setCatalog(data);
+        setCatalogError("");
+      }
+    }).catch((error) => { if (!controller.signal.aborted) setCatalogError(error.message); });
     return () => controller.abort();
-  }, [query, request, tab]);
+  }, [pending, q, query, request, tab, tooShort]);
 
   async function reload(message) {
     const items = await request("/diary/titles");
@@ -101,14 +106,14 @@ export default function Reading({ request }) {
   }
 
   function search(next) {
-    setError(""); setCatalog(null); setQuery(next);
+    setCatalogError(""); setCatalog(null); setQuery(next);
   }
 
   return <section aria-labelledby="reading-heading">
-    <header className="page-heading"><h1 id="reading-heading">Reading</h1><a className="secondary" href="#diary">Reading diary</a></header>
-    <div className="filters" role="group" aria-label="Reading views">
-      <button type="button" aria-pressed={tab === "shelf"} onClick={() => { setError(""); setTab("shelf"); }}>My shelf</button>
+    <header className="page-heading"><h1 id="reading-heading">Manga</h1><a className="secondary" href="#diary">Reading diary</a></header>
+    <div className="filters" role="group" aria-label="Manga views">
       <button type="button" aria-pressed={tab === "catalog"} onClick={() => { setError(""); setTab("catalog"); }}>Browse catalog</button>
+      <button type="button" aria-pressed={tab === "shelf"} onClick={() => { setError(""); setTab("shelf"); }}>My shelf</button>
     </div>
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="notice" role="status">{notice}</p>}
@@ -131,15 +136,23 @@ export default function Reading({ request }) {
       {shelf?.filter((item) => !shelfFilter || item.medium === shelfFilter).map((item) => <ShelfEntry key={item.id} item={item} request={request} onChange={reload} />)}
       {shelf && !shelf.some((item) => !shelfFilter || item.medium === shelfFilter) && <EmptyState title="No bookmarks here" detail="Browse the catalog or add a title by hand." />}
     </> : <>
-      <form className="triage-toolbar" role="search" onSubmit={(event) => { event.preventDefault(); search({ ...query, q: input.trim(), page: 1 }); }}>
-        <label>Search reading catalog<input type="search" maxLength={300} value={input} onChange={(event) => setInput(event.target.value)} /></label>
+      <form className="triage-toolbar" role="search" onSubmit={(event) => {
+        event.preventDefault();
+        if (tooShort) return;
+        submit();
+        search({ ...query, page: 1 });
+      }}>
+        <label>Search reading catalog<input type="search" maxLength={300} value={input}
+          aria-describedby={tooShort ? "reading-search-minimum" : undefined}
+          onChange={(event) => { if (updateInput(event.target.value)) search({ ...query, page: 1 }); }} /></label>
         <label>Catalog format<select value={query.type} onChange={(event) => search({ ...query, type: event.target.value, page: 1 })}>
           {Object.entries(formats).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
         </select></label>
-        <button type="submit" className="primary">Search</button>
+        <button type="submit" className="primary" disabled={tooShort}>Search</button>
       </form>
-      {!catalog && !error && <p role="status">Loading catalog…</p>}
-      {error && !catalog && <button className="secondary" onClick={() => search({ ...query })}>Retry catalog</button>}
+      {tooShort ? <p id="reading-search-minimum" role="status">{searchMinimumMessage}</p>
+        : catalogError ? <p className="error" role="alert">{catalogError} <button className="secondary" onClick={() => search({ ...query })}>Retry catalog</button></p>
+        : !catalog && <p role="status">{q ? "Searching catalog…" : "Loading catalog…"}</p>}
       {catalog?.items.length === 0 && <EmptyState title="No matching reading titles" />}
       {catalog && <div className="grid">{catalog.items.map((item) => <article className="anime-card" key={item.id}>
         <div className="cover">{item.cover ? <img src={item.cover} alt="" loading="lazy" /> : item.title[0]}</div>

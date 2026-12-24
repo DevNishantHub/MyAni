@@ -98,7 +98,12 @@ func (c catalog) get(ctx context.Context, path string, value any) error {
 func (a *App) search(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	q := strings.TrimSpace(query.Get("q"))
-	if utf8.RuneCountInString(q) > 300 {
+	length := utf8.RuneCountInString(q)
+	if length > 0 && length < 3 {
+		problem(w, http.StatusBadRequest, "Enter at least 3 characters to search.")
+		return
+	}
+	if length > 300 {
 		problem(w, http.StatusBadRequest, "Search must be 300 characters or fewer.")
 		return
 	}

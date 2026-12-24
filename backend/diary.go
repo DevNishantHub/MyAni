@@ -120,7 +120,12 @@ func (a *App) listDiary(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	search := strings.TrimSpace(query.Get("q"))
-	if utf8.RuneCountInString(search) > 300 {
+	length := utf8.RuneCountInString(search)
+	if length > 0 && length < 3 {
+		problem(w, http.StatusBadRequest, "Enter at least 3 characters to search.")
+		return
+	}
+	if length > 300 {
 		problem(w, http.StatusBadRequest, "Diary search can have up to 300 characters.")
 		return
 	}
