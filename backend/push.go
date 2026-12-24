@@ -92,6 +92,7 @@ func (a *App) addReminder(w http.ResponseWriter, r *http.Request) {
 		Track    string
 		At       time.Time
 		Timezone string
+		Follow   bool
 	}
 	if !decode(w, r, &input) {
 		return
@@ -107,10 +108,11 @@ func (a *App) addReminder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id int
-	err := a.db.QueryRowContext(r.Context(), `INSERT INTO release_reminders(device_id,title,episode,track,air_at,timezone,next_attempt)
-		SELECT id, $2, $3, $4, $5, $6, $5 FROM push_devices WHERE id = $1
-		ON CONFLICT (device_id,title,episode,track,air_at) DO UPDATE SET timezone = excluded.timezone RETURNING id`,
-		input.Device, input.Title, input.Episode, input.Track, input.At, input.Timezone).Scan(&id)
+	err := a.db.QueryRowContext(r.Context(), `INSERT INTO release_reminders(device_id,title,episode,track,air_at,timezone,next_attempt,follow_schedule)
+		SELECT id, $2, $3, $4, $5, $6, $5, $7 FROM push_devices WHERE id = $1
+		ON CONFLICT (device_id,title,episode,track,air_at) DO UPDATE SET timezone = excluded.timezone,
+			state = 'pending', attempts = 0, next_attempt = excluded.air_at, follow_schedule = excluded.follow_schedule RETURNING id`,
+		input.Device, input.Title, input.Episode, input.Track, input.At, input.Timezone, input.Follow).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		problem(w, http.StatusConflict, "Enable browser notifications before scheduling a reminder.")
 		return
@@ -206,10 +208,21 @@ func (a *App) dispatchReminder(ctx context.Context) (bool, error) {
 			state = "failed"
 		}
 	}
+	saved := state
+	if state == "gone" {
+		saved = "failed"
+	}
 	_, err = tx.ExecContext(ctx, `UPDATE release_reminders SET state = $2, attempts = attempts + 1,
-		next_attempt = now() + interval '5 minutes' * (attempts + 1) WHERE id = $1`, item.ID, state)
+		next_attempt = now() + interval '5 minutes' * (attempts + 1) WHERE id = $1`, item.ID, saved)
 	if err != nil {
 		return false, err
+	}
+	if state == "gone" {
+		// Deleting the device also deletes its reminders.
+		if _, err := tx.ExecContext(ctx, `DELETE FROM push_devices WHERE id =
+			(SELECT device_id FROM release_reminders WHERE id = $1)`, item.ID); err != nil {
+			return false, err
+		}
 	}
 	return true, tx.Commit()
 }
@@ -249,6 +262,9 @@ func (a *App) sendReminder(ctx context.Context, item reminder, data []byte) stri
 	resp.Body.Close()
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		return "sent"
+	}
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
+		return "gone"
 	}
 	if resp.StatusCode == 429 || resp.StatusCode >= 500 {
 		return "pending"

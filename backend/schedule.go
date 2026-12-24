@@ -18,11 +18,13 @@ type schedules struct {
 	token string
 	mu    sync.Mutex
 	cache map[string]scheduleCache
+	fetch [2]sync.Mutex
 }
 
 type scheduleCache struct {
 	at    time.Time
 	items []release
+	err   error
 }
 
 type release struct {
@@ -59,10 +61,24 @@ func (a *App) schedule(w http.ResponseWriter, r *http.Request) {
 func (s *schedules) upcoming(ctx context.Context, track string, now time.Time) ([]release, error) {
 	year, week := now.UTC().ISOWeek()
 	key := fmt.Sprintf("%s/%d/%d", track, year, week)
+	// Only callers for the same track wait for each other.
+	lock := &s.fetch[0]
+	if track == "dub" {
+		lock = &s.fetch[1]
+	}
+	lock.Lock()
+	defer lock.Unlock()
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if cached, ok := s.cache[key]; ok && now.Sub(cached.at) < 10*time.Minute {
-		return futureReleases(cached.items, now), nil
+	cached, ok := s.cache[key]
+	s.mu.Unlock()
+	if ok {
+		ttl := 10 * time.Minute
+		if cached.err != nil {
+			ttl = time.Minute
+		}
+		if now.Sub(cached.at) < ttl {
+			return futureReleases(cached.items, now), cached.err
+		}
 	}
 	client := &http.Client{Timeout: 6 * time.Second}
 	var items []release
@@ -73,19 +89,28 @@ func (s *schedules) upcoming(ctx context.Context, track string, now time.Time) (
 		items, err = s.officialSchedule(ctx, client, track, now)
 	}
 	if err != nil {
+		if ctx.Err() == nil {
+			s.store(key, scheduleCache{at: now, err: err})
+		}
 		return nil, err
 	}
 	sort.SliceStable(items, func(i, j int) bool { return items[i].At.Before(items[j].At) })
+	s.store(key, scheduleCache{at: now, items: items})
+	return futureReleases(items, now), nil
+}
+
+func (s *schedules) store(key string, value scheduleCache) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.cache == nil {
 		s.cache = make(map[string]scheduleCache)
 	}
-	for key, value := range s.cache {
-		if now.Sub(value.at) >= 10*time.Minute {
-			delete(s.cache, key)
+	for old, cached := range s.cache {
+		if value.at.Sub(cached.at) >= 10*time.Minute {
+			delete(s.cache, old)
 		}
 	}
-	s.cache[key] = scheduleCache{now, items}
-	return futureReleases(items, now), nil
+	s.cache[key] = value
 }
 
 func (s *schedules) officialSchedule(ctx context.Context, client *http.Client, track string, now time.Time) ([]release, error) {

@@ -72,7 +72,7 @@ export default function Schedule({ request, entries, preferences, device }) {
         <div><strong>{item.title}</strong><p>Episode {item.subtractedEpisodeNumber && item.subtractedEpisodeNumber !== item.episodeNumber ?
           `${item.subtractedEpisodeNumber}–${item.episodeNumber}` : item.episodeNumber} · {displayDate(item.episodeDate, zone)}</p></div>
         <button className="secondary" disabled={!device || busy} onClick={() => act(() => createReminder({
-          title: item.title, episode: item.episodeNumber, track, at: item.episodeDate,
+          title: item.title, episode: item.episodeNumber, track, at: item.episodeDate, follow: true,
         }))}>Notify me</button>
       </li>)}</ul>}
     {schedule && <p className="schedule-credit">{schedule.source === "animeschedule" ?

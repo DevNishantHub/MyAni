@@ -80,6 +80,7 @@ func New(cfg Config) (*App, error) {
 	app.start(app.runNotifications)
 	app.start(app.runSync)
 	app.start(app.runMetadata)
+	app.start(app.runReminderSchedule)
 	if app.backupDir != "" {
 		app.start(app.runBackups)
 	}
