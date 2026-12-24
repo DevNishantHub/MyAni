@@ -35,7 +35,7 @@ type preferences struct {
 
 func defaultPreferences() preferences {
 	return preferences{
-		Theme: "light", StartPage: "discover", DiscoverView: "split", DiscoverSort: "relevance",
+		Theme: "light", StartPage: "home", DiscoverView: "split", DiscoverSort: "relevance",
 		WatchlistView: "split", WatchlistSort: "updated", WatchlistFilter: "all", Audio: "sub", ScheduleTrack: "dub",
 		AnimeRating: "decimal", MangaRating: "stars", NovelRating: "bookmark", Rubrics: []rubric{},
 	}
@@ -88,8 +88,8 @@ func (settings preferences) validate() error {
 		value   string
 		choices []string
 	}{
-		{settings.Theme, []string{"light", "dark", "system"}},
-		{settings.StartPage, []string{"discover", "watchlist", "schedule", "diary", "reading"}},
+		{settings.Theme, []string{"light", "dark", "system", "kanagawa", "tokyo-night", "rose-pine"}},
+		{settings.StartPage, []string{"home", "discover", "watchlist", "schedule", "diary", "reading"}},
 		{settings.DiscoverView, []string{"split", "grouped"}},
 		{settings.DiscoverSort, []string{"relevance", "popular", "score", "newest", "title"}},
 		{settings.DiscoverFormat, []string{"", "tv", "movie", "ova", "special", "ona", "music", "cm", "pv", "tv_special"}},

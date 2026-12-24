@@ -1,4 +1,8 @@
 export const audioOptions = { sub: "Sub", dub: "English dub" };
+export const themes = {
+  light: "Paper Light", kanagawa: "Kanagawa Wave", "tokyo-night": "Tokyo Night",
+  "rose-pine": "Rosé Pine Dawn", dark: "Ink Dark", system: "Match device",
+};
 export const formats = {
   "": "All formats", tv: "TV series", movie: "Film", ova: "OVA", ona: "Web animation (ONA)",
   special: "Special", tv_special: "TV special", music: "Music", cm: "Commercial", pv: "Promotional video",

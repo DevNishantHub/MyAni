@@ -8,7 +8,7 @@ export const statuses = {
 
 export function Brand({ link = false }) {
   const Tag = link ? "a" : "div";
-  return <Tag className="brand" href={link ? "#discover" : undefined}>
+  return <Tag className="brand" href={link ? "#home" : undefined}>
     <img className="brand-icon" src="/myani-logo.png" width="38" height="38" alt="" /> MyAni
   </Tag>;
 }
@@ -78,7 +78,7 @@ export function AnimeCard({ anime, entry, saved, organizer, busy, addDisabled, o
         {organizer.evidence ? <a href={organizer.evidence} target="_blank" rel="noreferrer">{adaptations[organizer.adaptation]} ↗</a> : adaptations[organizer.adaptation]}
       </span>}
       {entry ? <p className="card-meta">{metadata.join(" · ")}</p> :
-        <span className="score" aria-label={score ? `MyAnimeList score ${score} out of 10` : "No rating"}>{score ? `★ ${score.toFixed(2)}` : "Unrated"}</span>}
+        <span className="score" role="img" aria-label={score ? `MyAnimeList score ${score} out of 10` : "No rating"}>{score ? `★ ${score.toFixed(2)}` : "Unrated"}</span>}
       {entry?.status === "planned" && organizer && <>
         <p className="card-meta triage-meta">{[organizer.pinned && "Up Next", organizer.priority !== "normal" && `${priorities[organizer.priority]} priority`, ...organizer.moods].filter(Boolean).join(" · ")}</p>
         {organizer.planNote && <p className="card-meta plan-note">{organizer.planNote}</p>}

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { audioOptions, deviceZone, discoverOrders, formats, timezoneOptions, watchlistOrders, years } from "./preferences.js";
+import { audioOptions, deviceZone, discoverOrders, formats, themes, timezoneOptions, watchlistOrders, years } from "./preferences.js";
 import { statuses } from "./Views.jsx";
 import { categories, equalRubric, media, mediaScale, scales } from "./ratings.js";
 
-const themes = { light: "Light", dark: "Dark", system: "Match device" };
-const pages = { discover: "Discover", watchlist: "Watchlist", schedule: "Schedule", diary: "Diary", reading: "Reading" };
+const pages = { home: "Home", discover: "Anime", reading: "Manga", watchlist: "Watchlist", schedule: "Schedule", diary: "Diary" };
 const views = { split: "Split", grouped: "Grouped" };
 const yearOptions = [["", "All years"], ...years.map((year) => [String(year), year])];
 
@@ -45,8 +44,7 @@ export default function Settings({ user, preferences, request, onSave, notificat
     setBusy(true);
     setError("");
     try {
-      const settings = await request("/settings", { method: "PUT", body: draft });
-      onSave(settings);
+      const settings = await onSave(draft);
       setDraft(settings);
       setSaved(true);
     } catch (error) {
@@ -80,10 +78,10 @@ export default function Settings({ user, preferences, request, onSave, notificat
         </div>
       </fieldset>
       <fieldset disabled={busy}>
-        <legend>Discover defaults</legend>
+        <legend>Anime defaults</legend>
         <div className="settings-fields">
-          {field("discoverView", "Discover view", views)}
-          {field("discoverSort", "Discover sort", discoverOrders)}
+          {field("discoverView", "Anime view", views)}
+          {field("discoverSort", "Anime sort", discoverOrders)}
           {field("discoverFormat", "Default format", formats)}
           {field("discoverYear", "Default release year", yearOptions)}
         </div>

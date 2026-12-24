@@ -1,0 +1,213 @@
+:root {
+  --hero-ink: #fff5df;
+  --hero-muted: #e0ddc7;
+  --hero-bg: #12342f;
+  --hero-disc: #ac3732;
+  --hero-detail: #efbc90;
+}
+
+:root[data-theme="dark"] {
+  --hero-bg: #24261f;
+  --hero-disc: #914330;
+}
+
+:root[data-theme="kanagawa"] {
+  --hero-bg: #272c3f;
+  --hero-disc: #825855;
+  --hero-detail: #e6c384;
+}
+
+:root[data-theme="tokyo-night"] {
+  --hero-ink: #f0efff;
+  --hero-muted: #d4dcf8;
+  --hero-bg: #222740;
+  --hero-disc: #435492;
+  --hero-detail: #bb9af7;
+}
+
+:root[data-theme="rose-pine"] {
+  --hero-ink: #fff4ef;
+  --hero-muted: #f2ddd9;
+  --hero-bg: #503b50;
+  --hero-disc: #a64f69;
+  --hero-detail: #f4beb6;
+}
+
+.home {
+  --home-max-width: 100rem;
+  --home-gutter: max(1.5rem, calc((100vw - var(--home-max-width)) / 2));
+  max-width: var(--home-max-width);
+  margin-inline: auto;
+  width: calc(100% - 2 * var(--home-gutter));
+  padding-bottom: clamp(1rem, 3vw, 2.5rem);
+}
+.home-topbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .55rem;
+  min-height: 76px;
+}
+.home-theme-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  background: conic-gradient(from 45deg, var(--hero-disc) 25%, var(--hero-detail) 0 50%, var(--hero-bg) 0 75%, var(--hero-ink) 0);
+}
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr);
+  align-items: center;
+  gap: clamp(1.4rem, 4vw, 4rem);
+  overflow: hidden;
+  min-height: clamp(32rem, 78svh, 54rem);
+  padding: clamp(2rem, 5vw, 4.4rem) clamp(2.3rem, 6.1vw, 6rem) clamp(2rem, 5vw, 4.4rem) clamp(2rem, 4.75vw, 4.6rem);
+  border-radius: 24px 24px 24px 6px;
+  background-color: var(--hero-bg);
+  color: var(--hero-ink);
+}
+.home-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 13%;
+  left: 52%;
+  width: 45%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--hero-disc);
+}
+.home-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: 70%;
+  height: 59%;
+  background: repeating-radial-gradient(ellipse at 90% 160%, transparent 0 18px, var(--hero-detail) 19px 20px, transparent 21px 27px);
+  opacity: .16;
+  mask-image: linear-gradient(115deg, transparent 24%, #000 90%);
+}
+.home-hero :focus-visible { outline-color: var(--hero-detail); }
+.home-kicker {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  color: var(--hero-detail);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.home-kicker::before { content: ""; width: 1.65rem; height: 1px; background: currentColor; }
+.home-hero h1 {
+  margin-block: .8rem 1rem;
+  font-size: clamp(3.15rem, 6.2vw, 6.35rem);
+  font-weight: 400;
+  line-height: .92;
+  letter-spacing: -.065em;
+}
+.home-hero h1 em { font-weight: 400; color: var(--hero-detail); }
+.home-intro { max-width: 32ch; color: var(--hero-muted); font-size: clamp(.97rem, 1.4vw, 1.13rem); }
+.home-print {
+  margin: 0;
+  padding: clamp(.5rem, 1vw, .85rem);
+  min-width: 0;
+  border-radius: 4px;
+  background: #efe4cf;
+  color: #35362e;
+  box-shadow: 0 16px 30px #0005;
+  transform: rotate(-1.5deg);
+}
+.home-print img { display: block; width: 100%; height: auto; }
+.home-print figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .2rem 1rem;
+  padding: .55rem .15rem .05rem;
+  font-size: .73rem;
+}
+.home-print figcaption a { font-weight: 700; }
+.home-print figcaption a:hover { text-decoration: underline; }
+.home-print a:focus-visible { outline-color: #774726; }
+.home-print-label {
+  position: absolute;
+  inset: 2.2rem 1.3rem auto auto;
+  color: var(--hero-detail);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+  font-size: 1.15rem;
+  letter-spacing: .28em;
+  writing-mode: vertical-rl;
+}
+.home-palette {
+  inset: 68px var(--home-gutter) auto auto;
+  margin: 0;
+  width: min(14rem, calc(100% - 2rem));
+  padding: .65rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 12px 32px #0003;
+}
+.home-palette h2 { margin: .25rem .4rem .5rem; font-size: 1.18rem; }
+.home-palette .error { margin: .55rem 0 0; }
+.home-theme-status { margin: .45rem .4rem .15rem; color: var(--muted); font-size: .8rem; }
+.home-swatches { display: grid; gap: .15rem; }
+.home-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  min-height: 44px;
+  padding: .35rem .6rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.home-theme:hover { background: var(--hover); }
+.home-theme[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--selected);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.home-theme[aria-disabled="true"] { cursor: wait; }
+.home-swatch {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--swatch-base) 50%, var(--swatch-accent) 50%);
+}
+.home-theme[data-palette="light"] { --swatch-base: #f5f3ed; --swatch-accent: #ac3732; }
+.home-theme[data-palette="kanagawa"] { --swatch-base: #1f1f28; --swatch-accent: #e6c384; }
+.home-theme[data-palette="tokyo-night"] { --swatch-base: #1a1b26; --swatch-accent: #7aa2f7; }
+.home-theme[data-palette="rose-pine"] { --swatch-base: #faf4ed; --swatch-accent: #b4637a; }
+.home-theme[data-palette="dark"] { --swatch-base: #191915; --swatch-accent: #b74733; }
+.home-theme[data-palette="system"] { --swatch-base: #f5f3ed; --swatch-accent: #191915; }
+
+@media (max-width: 860px) {
+  .home-hero { min-height: 0; }
+  .home-print-label { inset-inline-end: .7rem; font-size: .9rem; }
+}
+
+@media (max-width: 760px) {
+  .home { --home-gutter: 1rem; }
+}
+
+@media (max-width: 680px) {
+  .home-hero { grid-template-columns: minmax(0, 1fr); padding: 1.75rem 1.35rem; gap: 1.65rem; border-radius: 16px 16px 16px 5px; }
+  .home-hero::before { width: 74%; top: auto; bottom: -15%; left: 34%; }
+  .home-hero h1 { font-size: clamp(2.9rem, 12vw, 4.8rem); }
+  .home-print { margin-inline: .15rem; }
+  .home-print-label { inset: 1.65rem .75rem auto auto; }
+}

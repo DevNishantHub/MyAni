@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "./api.js";
 import { Brand, EditDialog, SignIn } from "./Views.jsx";
 import { Discover, Watchlist } from "./Library.jsx";
@@ -9,7 +9,23 @@ import Diary from "./Diary.jsx";
 import Profile, { SharedProfile } from "./Profile.jsx";
 import DataSync from "./DataSync.jsx";
 import Reading from "./Reading.jsx";
+import Home from "./Home.jsx";
+import { themes } from "./preferences.js";
 import useBrowserNotifications from "./useBrowserNotifications.js";
+
+const deviceThemeKey = "myani.deviceTheme";
+const isCustomTheme = (theme) => Object.hasOwn(themes, theme) && !["light", "dark", "system"].includes(theme);
+const systemColorScheme = "(prefers-color-scheme: dark)";
+
+function subscribeToSystemTheme(onChange) {
+  const system = window.matchMedia(systemColorScheme);
+  system.addEventListener("change", onChange);
+  return () => system.removeEventListener("change", onChange);
+}
+
+function systemPrefersDark() {
+  return window.matchMedia(systemColorScheme).matches;
+}
 
 export default function App() {
   const [hash, setHash] = useState(() => window.location.hash.slice(1));
@@ -19,23 +35,19 @@ export default function App() {
     return () => window.removeEventListener("hashchange", update);
   }, []);
   if (hash.startsWith("share/")) return <SharedProfile key={hash} shareKey={hash.slice(6)} />;
-  return <MyAni />;
+  return <MyAni hash={hash} />;
 }
 
-function MyAni() {
+function MyAni({ hash }) {
   const [session, setSession] = useState({ loading: true });
   const [theme, setTheme] = useState(() => localStorage.getItem("myani.theme") || "light");
+  const darkSystem = useSyncExternalStore(subscribeToSystemTheme, systemPrefersDark);
+  const activeTheme = theme === "system" ? (darkSystem ? "dark" : "light")
+    : Object.hasOwn(themes, theme) ? theme : "light";
 
   useLayoutEffect(() => {
-    const system = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      document.documentElement.dataset.theme = theme === "dark" || (theme === "system" && system.matches) ? "dark" : "light";
-    };
-    apply();
-    if (theme !== "system") return;
-    system.addEventListener("change", apply);
-    return () => system.removeEventListener("change", apply);
-  }, [theme]);
+    document.documentElement.dataset.theme = activeTheme;
+  }, [activeTheme]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,7 +62,7 @@ function MyAni() {
   const signOut = useCallback((error = "") => setSession({ error }), []);
 
   if (session.loading) return <p className="boot" role="status">Loading MyAni…</p>;
-  if (session.user) return <OwnerWorkspace user={session.user} onSignOut={signOut} setTheme={setTheme} />;
+  if (session.user) return <OwnerWorkspace hash={hash} user={session.user} onSignOut={signOut} activeTheme={activeTheme} setTheme={setTheme} />;
 
   return <SignIn error={session.error} onSignIn={async (body) => {
     const user = await api("/auth/login", { method: "POST", body });
@@ -58,10 +70,15 @@ function MyAni() {
   }} />;
 }
 
-function OwnerWorkspace({ user, onSignOut, setTheme }) {
-  const [preferences, setPreferences] = useState(null);
+function OwnerWorkspace({ hash, user, onSignOut, activeTheme, setTheme }) {
+  const [serverPreferences, setServerPreferences] = useState(null);
+  const [deviceTheme, setDeviceTheme] = useState("");
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const preferences = deviceTheme ? { ...serverPreferences, theme: deviceTheme } : serverPreferences;
+  const route = hash.split("/")[0];
+  const view = ["home", "discover", "watchlist", "schedule", "diary", "settings", "reading", "profile", "data"].includes(route)
+    ? route : preferences?.startPage;
 
   const request = useCallback(async (path, options) => {
     try {
@@ -72,31 +89,57 @@ function OwnerWorkspace({ user, onSignOut, setTheme }) {
     }
   }, [onSignOut]);
 
-  const applyPreferences = useCallback((settings) => {
-    setPreferences(settings);
-    setTheme(settings.theme);
-    localStorage.setItem("myani.theme", settings.theme);
+  const applyPreferences = useCallback((settings, localTheme = "") => {
+    setServerPreferences(settings);
+    setDeviceTheme(localTheme);
+    const theme = localTheme || settings.theme;
+    setTheme(theme);
+    localStorage.setItem("myani.theme", theme);
+    if (localTheme) localStorage.setItem(deviceThemeKey, localTheme);
+    else localStorage.removeItem(deviceThemeKey);
+    return localTheme ? { ...settings, theme } : settings;
   }, [setTheme]);
 
   useEffect(() => {
     const controller = new AbortController();
     request("/settings", { signal: controller.signal })
-      .then((settings) => { if (!controller.signal.aborted) applyPreferences(settings); })
+      .then((settings) => {
+        if (controller.signal.aborted) return;
+        const localTheme = localStorage.getItem(deviceThemeKey);
+        applyPreferences(settings, isCustomTheme(localTheme) && !isCustomTheme(settings.theme) ? localTheme : "");
+      })
       .catch((error) => { if (!controller.signal.aborted && error.status !== 401) setError(error.message); });
     return () => controller.abort();
   }, [applyPreferences, attempt, request]);
+
+  useEffect(() => {
+    if (hash !== "settings/notifications") window.scrollTo(0, 0);
+  }, [view, hash]);
+
+  async function savePreferences(draft, { themeOnly = false } = {}) {
+    const save = (body) => request("/settings", { method: "PUT", body });
+    if (themeOnly && draft.theme === serverPreferences.theme) return applyPreferences(serverPreferences);
+    try {
+      return applyPreferences(await save(draft));
+    } catch (error) {
+      if (!isCustomTheme(draft.theme) || error.status !== 400 || error.message !== "One or more selected defaults are invalid.") throw error;
+      // Older servers only accept their built-in themes. Keep other settings on the account.
+      const settings = themeOnly ? serverPreferences : await save({ ...draft, theme: serverPreferences.theme });
+      return applyPreferences(settings, draft.theme);
+    }
+  }
 
   if (error) return <div className="boot"><p className="error" role="alert">{error}</p>
     <button className="secondary" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Retry loading settings</button>
   </div>;
   if (!preferences) return <p className="boot" role="status">Loading settings…</p>;
-  return <Dashboard user={user} onSignOut={onSignOut} request={request} preferences={preferences} onSavePreferences={applyPreferences} />;
+  if (view === "home") return <Home preferences={preferences} activeTheme={activeTheme} deviceTheme={deviceTheme}
+    onChangeTheme={(theme) => savePreferences({ ...serverPreferences, theme }, { themeOnly: true })} />;
+  return <Dashboard hash={hash} view={view} user={user} onSignOut={onSignOut} request={request}
+    preferences={preferences} onSavePreferences={savePreferences} />;
 }
 
-function Dashboard({ user, onSignOut, request, preferences, onSavePreferences }) {
-  const [hash, setHash] = useState(() => window.location.hash.slice(1));
-  const route = hash.split("/")[0];
-  const view = ["discover", "watchlist", "schedule", "diary", "settings", "reading", "profile", "data"].includes(route) ? route : preferences.startPage;
+function Dashboard({ hash, view, user, onSignOut, request, preferences, onSavePreferences }) {
   const [entries, setEntries] = useState(null);
   const [listError, setListError] = useState("");
   const [listAttempt, setListAttempt] = useState(0);
@@ -109,16 +152,6 @@ function Dashboard({ user, onSignOut, request, preferences, onSavePreferences })
   const [leaving, setLeaving] = useState(false);
   const pending = useRef(new Map());
   const notifications = useBrowserNotifications(request);
-
-  useEffect(() => {
-    const update = () => setHash(window.location.hash.slice(1));
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, []);
-
-  useEffect(() => {
-    if (hash !== "settings/notifications") window.scrollTo(0, 0);
-  }, [view, hash]);
 
   useEffect(() => {
     const requests = pending.current;
@@ -240,9 +273,10 @@ function Dashboard({ user, onSignOut, request, preferences, onSavePreferences })
       <div className="site-header-inner">
         <Brand link />
         <nav className="nav" aria-label="Main navigation">
-          <a href="#discover" aria-current={view === "discover" ? "page" : undefined}>Discover</a>
+          <a href="#home">Home</a>
+          <a href="#discover" aria-current={view === "discover" ? "page" : undefined}>Anime</a>
+          <a href="#reading" aria-current={view === "reading" ? "page" : undefined}>Manga</a>
           <a href="#watchlist" aria-current={view === "watchlist" ? "page" : undefined}>Watchlist</a>
-          <a href="#reading" aria-current={view === "reading" ? "page" : undefined}>Reading</a>
           <a href="#schedule" aria-current={view === "schedule" ? "page" : undefined}>Schedule</a>
           <a href="#diary" aria-current={view === "diary" ? "page" : undefined}>Diary</a>
           <a href="#settings" aria-current={["settings", "profile", "data"].includes(view) ? "page" : undefined}>Settings</a>
