@@ -132,6 +132,16 @@ func (a *App) saveCatalogReading(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusBadGateway, "The catalog returned an invalid reading title.")
 		return
 	}
+	// A different catalog work with the same name gets its own shelf entry.
+	var taken bool
+	if err := a.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM diary_titles WHERE anime_id IS NULL
+		AND medium = $1 AND lower(title) = lower($2) AND catalog_id <> $3)`, source.Medium, source.Title, input.ID).Scan(&taken); err != nil {
+		internalError(w, err)
+		return
+	}
+	if taken {
+		source.Title += " (MAL " + id + ")"
+	}
 	item, err = scanDiaryTitle(a.db.QueryRowContext(ctx, `INSERT INTO diary_titles
 		(medium, title, bookmarked, chapter_total, source_url, cover_url, catalog_id)
 		VALUES ($1,$2,true,$3,$4,$5,$6) ON CONFLICT (medium, lower(title)) WHERE anime_id IS NULL DO UPDATE

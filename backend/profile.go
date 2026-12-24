@@ -201,7 +201,8 @@ func (a *App) renderProfile(w http.ResponseWriter, r *http.Request, shared bool)
 
 func profileRows(ctx context.Context, tx *sql.Tx, kind string, settings profileSettings) *sql.Row {
 	const eligibleDiary = `FROM diary_entries e JOIN diary_titles t ON t.id = e.title_id
-		WHERE t.medium <> 'anime' OR EXISTS (SELECT 1 FROM watchlist w WHERE w.id = t.anime_id AND w.status = ANY($1::text[]))`
+		WHERE (t.medium <> 'anime' AND CASE t.reading_status WHEN 'reading' THEN 'watching' ELSE t.reading_status END = ANY($1::text[]))
+		OR EXISTS (SELECT 1 FROM watchlist w WHERE w.id = t.anime_id AND w.status = ANY($1::text[]))`
 	switch kind {
 	case "watchlist":
 		return tx.QueryRowContext(ctx, `SELECT COALESCE(jsonb_agg(jsonb_strip_nulls(to_jsonb(x))), '[]') FROM (

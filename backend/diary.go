@@ -79,7 +79,8 @@ func (a *App) addReadingTitle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	title, err := scanDiaryTitle(a.db.QueryRowContext(r.Context(), `INSERT INTO diary_titles (medium,title,bookmarked,source_url) VALUES ($1,$2,true,$3)
-		ON CONFLICT (medium, lower(title)) WHERE anime_id IS NULL DO UPDATE SET bookmarked = true
+		ON CONFLICT (medium, lower(title)) WHERE anime_id IS NULL DO UPDATE SET bookmarked = true,
+		source_url = CASE WHEN excluded.source_url <> '' THEN excluded.source_url ELSE diary_titles.source_url END
 		RETURNING `+diaryTitleColumns, input.Medium, input.Title, input.Source))
 	if err != nil {
 		internalError(w, err)
