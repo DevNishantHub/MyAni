@@ -51,6 +51,8 @@ For a production build, run `npm --prefix frontend run build`. Go serves `fronte
 | `MYANI_FRONTEND_DIR` | `frontend/dist` | Built React frontend directory |
 | `MYANI_EMAIL` | | Owner email during first-run setup |
 | `MYANI_PASSWORD` | | Owner password during first-run setup |
+| `MYANI_TRUST_PROXY` | `false` | Set to `true` only behind your own reverse proxy that sets `X-Forwarded-For` and `X-Forwarded-Proto`. Enables per-client sign-in limits and secure cookies |
+| `MYANI_RESET_PASSWORD` | `false` | Set to `true` for one start, with `MYANI_PASSWORD`, to replace the password and end all sessions |
 | `MYANI_SECURE_COOKIE` | `false` | Set to `true` when serving behind an HTTPS reverse proxy |
 | `ANIMESCHEDULE_TOKEN` | | Optional AnimeSchedule application token to use its API in place of the public schedule feed |
 | `MYANI_BACKUP_DIR` | `data/backups` | Location of scheduled JSON backups. Use `off` to disable automatic files. |
@@ -62,7 +64,7 @@ For a production build, run `npm --prefix frontend run build`. Go serves `fronte
 
 Open **Settings → Profile builder** to arrange and rename sections, choose a stacked or two-column layout, and select visible statuses and details. Sharing starts disabled. The unlisted link works for anyone who has it, and replacing or disabling it revokes the old link. Preview uses the public data projection, which omits private notes, contact details, reminders, and credentials.
 
-**Settings → Data & sync** downloads a portable JSON backup and restores it into an empty MyAni library. The server also writes a local copy at startup and hourly, updating the current day's file. Backups include episode and diary history, reading progress, settings, and fetched external libraries. Restore creates no public links or active sync connections. Reminder records are export-only because browser push subscriptions belong to a device.
+**Settings → Data & sync** downloads a portable JSON backup and restores it into an empty MyAni library. The server also writes a local copy at startup and hourly, updating the current day's file. It also keeps the first copy of each day, and removes copies older than 30 days. Backups include episode and diary history, reading progress, settings, and fetched external libraries. Restore creates no public links or active sync connections. Reminder records are export-only because browser push subscriptions belong to a device.
 
 Connect **Kitsu** with a numeric profile ID, **Bangumi** with a username, or **MyAnimeList** with a username and its application OAuth access token in the server environment. Connected accounts refresh about every 15 minutes while MyAni runs, and can be refreshed on demand. MyAni keeps the last successful copy and retains previously synced titles even if the provider removes them. **Copy to MyAni** creates a local entry when there is no matching title. Changes made in MyAni stay local. Backups omit provider passwords and OAuth tokens.
 
@@ -90,7 +92,7 @@ Choose the default scale for each medium in **Settings**. Anime diary entries ca
 
 In **Watchlist → Planned**, pinned titles appear first. Edit a title to assign a priority, pin it to **Up Next**, add moods, or record why you saved it. Planned filters work across the list before pagination. The same editor lets you mark an adaptation **Complete**, **Incomplete**, or **Unknown**, optionally with a reference link. Tenrai can link to source material. The coverage label records your assessment of that release.
 
-The server hashes the password with bcrypt and issues a JWT in an HTTP-only cookie that expires after 24 hours. The Compose database uses a named volume. Use `pg_dump` to back up your collection and account.
+The server hashes the password with bcrypt and issues a JWT in an HTTP-only cookie that expires after 24 hours. Signing out ends the session on every device. The Compose database uses a named volume. Use `pg_dump` to back up your collection and account.
 
 ```powershell
 go test ./...
