@@ -31,10 +31,15 @@ func (a *App) episodes(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	page, err := strconv.Atoi(r.URL.Query().Get("page"))
-	if err != nil || page < 1 || page > maxEpisode/episodePageSize {
-		problem(w, http.StatusBadRequest, "Invalid episode page.")
-		return
+	page := 1
+	query := r.URL.Query()
+	if query.Has("page") {
+		var err error
+		page, err = strconv.Atoi(query.Get("page"))
+		if err != nil || page < 1 || page > maxEpisode/episodePageSize {
+			problem(w, http.StatusBadRequest, "Invalid episode page.")
+			return
+		}
 	}
 	ctx := r.Context()
 	item, err := scanEntry(a.db.QueryRowContext(ctx, `SELECT `+entryColumns+` FROM watchlist WHERE id = $1`, id))

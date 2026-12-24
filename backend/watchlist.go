@@ -193,6 +193,12 @@ func (a *App) update(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
+	// Logged episodes are history, so never invent views to satisfy a status change.
+	if item.Tracking && input.Status == "completed" && item.Status != "completed" &&
+		item.Anime.Episodes > 0 && item.Progress+item.Skipped < item.Anime.Episodes {
+		problem(w, http.StatusBadRequest, "Log or skip the remaining episodes before marking this completed.")
+		return
+	}
 	item.Status = input.Status
 	if !item.Tracking && input.Progress != nil {
 		item.Progress = *input.Progress
